@@ -44,7 +44,7 @@ def reconstruct_path(parent, start, goal):
     return path
 
 
-def BFS(maze):
+def bfs(maze):
     """Breadth-First Search"""
 
     queue = deque([maze.start])
@@ -68,7 +68,7 @@ def BFS(maze):
     return explored, reconstruct_path(parent, maze.start, maze.goal)
 
 
-def DFS(maze):
+def dfs(maze):
     """Depth-First Search"""
 
     stack = [maze.start]
@@ -90,3 +90,12 @@ def DFS(maze):
                 stack.append(neighbor)
 
     return explored, reconstruct_path(parent, maze.start, maze.goal)
+
+
+# Registry of selectable algorithms: (display name, function).
+# Order matters: the first entry is the default and is bound to key 1,
+# the second to key 2, and so on (up to 9).
+ALGORITHMS = [
+    ("BFS", bfs),
+    ("DFS", dfs),
+]

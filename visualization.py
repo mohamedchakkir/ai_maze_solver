@@ -133,7 +133,8 @@ def draw_panel(
     screen,
     panel_x,
     screen_height,
-    selected_algorithm,
+    algorithm_names,
+    selected_index,
     explored_count,
     path_length,
     searching,
@@ -184,7 +185,7 @@ def draw_panel(
     # Algorithm section
     draw_text(screen, "ALGORITHM", fonts["heading"], muted_color, x, 105)
 
-    algorithm_name = selected_algorithm.upper()
+    algorithm_name = algorithm_names[selected_index].upper()
 
     pygame.draw.rect(
         screen,
@@ -235,10 +236,15 @@ def draw_panel(
     # Controls section
     draw_text(screen, "CONTROLS", fonts["heading"], muted_color, x, 485)
 
+    # Algorithm keys come from the registry: first name -> "1", second -> "2", ...
+    algorithm_controls = [
+        (name, str(number))
+        for number, name in enumerate(algorithm_names, start=1)
+    ]
+
     controls = [
         ("Run", "SPACE"),
-        ("BFS", "1"),
-        ("DFS", "2"),
+        *algorithm_controls,
         ("Pause", "P"),
         ("Clear", "C"),
         ("New maze", "R"),

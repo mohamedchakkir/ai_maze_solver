@@ -2,7 +2,7 @@ import time
 
 import pygame
 
-from algorithms import BFS, DFS
+from algorithms import ALGORITHMS
 from config import ANIMATION_DELAY, COLS, PANEL_WIDTH, ROWS, SCREEN_MARGIN
 from maze import Maze
 from visualization import draw_cells, draw_panel, load_fonts
@@ -34,7 +34,8 @@ maze_height = CELL_SIZE * ROWS
 maze_offset_x = (maze_area_width - maze_width) // 2
 maze_offset_y = (SCREEN_HEIGHT - maze_height) // 2
 
-selected_algorithms = BFS
+selected_index = 0  # position in ALGORITHMS; key 1 selects index 0
+algorithm_names = [name for name, _ in ALGORITHMS]
 
 explored = []
 path = []
@@ -63,7 +64,8 @@ while running:
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_SPACE and not searching:
                 start_time = time.perf_counter()
-                explored, path = selected_algorithms(maze)
+                _, algorithm = ALGORITHMS[selected_index]
+                explored, path = algorithm(maze)
                 execution_time = time.perf_counter() - start_time
                 animation_index = 0
                 searching = True
@@ -86,12 +88,9 @@ while running:
                 maze.generate()
                 clear_search()
 
-            if event.key == pygame.K_1:
-                selected_algorithms = BFS
-                clear_search()
-
-            if event.key == pygame.K_2:
-                selected_algorithms = DFS
+            # Number keys 1..N select the matching entry in ALGORITHMS
+            if pygame.K_1 <= event.key < pygame.K_1 + len(ALGORITHMS):
+                selected_index = event.key - pygame.K_1
                 clear_search()
 
             if event.key == pygame.K_ESCAPE:
@@ -125,7 +124,8 @@ while running:
         screen,
         maze_area_width,
         SCREEN_HEIGHT,
-        selected_algorithms.__name__,
+        algorithm_names,
+        selected_index,
         len(visible_explored),
         len(path) - 1 if visible_path else 0,
         searching,
