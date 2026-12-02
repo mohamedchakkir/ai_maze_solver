@@ -278,8 +278,8 @@ def draw_controls_section(pen, algorithm_names):
     ]
 
     controls = [
-        ("Run", "SPACE"),
         *algorithm_controls,
+        ("Run", "SPACE"),
         ("Pause", "P"),
         ("Clear", "C"),
         ("New maze", "R"),
