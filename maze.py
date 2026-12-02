@@ -1,5 +1,9 @@
 import random
 
+# Grid cell values
+PASSAGE = 0
+WALL = 1
+
 
 class Maze:
     def __init__(self, rows, cols):
@@ -12,16 +16,8 @@ class Maze:
         self.grid = []
 
     def create_empty_grid(self):
-        grid = []
-
-        for row in range(self.rows):
-            current_row = []
-
-            for col in range(self.cols):
-                current_row.append(1)
-
-            grid.append(current_row)
-        return grid
+        """A rows x cols grid filled with walls (each row is a separate list)."""
+        return [[WALL] * self.cols for _ in range(self.rows)]
 
     def get_unvisited_neighbors(self, current, visited):
 
@@ -64,7 +60,7 @@ class Maze:
 
         # 5. Mark the starting cell as visited and as a passage
         visited.add(start)
-        self.grid[start[0]][start[1]] = 0
+        self.grid[start[0]][start[1]] = PASSAGE
 
         while stack:
             current = stack[-1]
@@ -79,8 +75,8 @@ class Maze:
                 wall_col = (current[1] + neighbor[1]) // 2
 
                 # Carve the wall and the new passage
-                self.grid[wall_row][wall_col] = 0
-                self.grid[neighbor[0]][neighbor[1]] = 0
+                self.grid[wall_row][wall_col] = PASSAGE
+                self.grid[neighbor[0]][neighbor[1]] = PASSAGE
 
                 # Mark the new cell and continue exploring
                 visited.add(neighbor)
@@ -93,13 +89,13 @@ class Maze:
     def connect_endpoints(self):
         # Connect the start to the maze
         start_row, start_col = self.start
-        self.grid[start_row][start_col] = 0
-        self.grid[start_row][start_col + 1] = 0
+        self.grid[start_row][start_col] = PASSAGE
+        self.grid[start_row][start_col + 1] = PASSAGE
 
         # Connect the goal to the maze
         goal_row, goal_col = self.goal
-        self.grid[goal_row][goal_col] = 0
-        self.grid[goal_row][goal_col - 1] = 0
+        self.grid[goal_row][goal_col] = PASSAGE
+        self.grid[goal_row][goal_col - 1] = PASSAGE
 
     def generate(self):
         self.generate_recursive_backtracker()

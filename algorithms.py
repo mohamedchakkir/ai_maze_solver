@@ -1,5 +1,7 @@
 from collections import deque
 
+from maze import PASSAGE
+
 DIRECTIONS = [
     (-1, 0),  # Up
     (1, 0),  # Down
@@ -20,7 +22,7 @@ def get_neighbors(maze, cell):
         if (
             0 <= new_row < maze.rows
             and 0 <= new_col < maze.cols
-            and maze.grid[new_row][new_col] == 0
+            and maze.grid[new_row][new_col] == PASSAGE
         ):
             neighbors.append((new_row, new_col))
 

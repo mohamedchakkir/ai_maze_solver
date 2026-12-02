@@ -16,6 +16,7 @@ from config import (
     TEXT_COLOR,
     WALL_COLOR,
 )
+from maze import PASSAGE, WALL
 
 WALL_THICKNESS = 2
 CELL_INSET = 3  # gap between a cell's edge and its explored/path fill
@@ -77,16 +78,16 @@ def draw_walls(screen, grid, layout):
 
     for row in range(rows):
         for col in range(cols):
-            if grid[row][col] != 0:
+            if grid[row][col] != PASSAGE:
                 continue
 
             rect = cell_rect((row, col), layout)
 
             sides = [
-                (row == 0 or grid[row - 1][col] == 1, rect.topleft, rect.topright),
-                (row == rows - 1 or grid[row + 1][col] == 1, rect.bottomleft, rect.bottomright),
-                (col == 0 or grid[row][col - 1] == 1, rect.topleft, rect.bottomleft),
-                (col == cols - 1 or grid[row][col + 1] == 1, rect.topright, rect.bottomright),
+                (row == 0 or grid[row - 1][col] == WALL, rect.topleft, rect.topright),
+                (row == rows - 1 or grid[row + 1][col] == WALL, rect.bottomleft, rect.bottomright),
+                (col == 0 or grid[row][col - 1] == WALL, rect.topleft, rect.bottomleft),
+                (col == cols - 1 or grid[row][col + 1] == WALL, rect.topright, rect.bottomright),
             ]
 
             for is_wall, line_start, line_end in sides:
