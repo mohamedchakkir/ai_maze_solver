@@ -1,31 +1,13 @@
-from collections import namedtuple
-
 import pygame
 
 from algorithms import ALGORITHMS
-from config import ANIMATION_DELAY, COLS, PANEL_WIDTH, ROWS, SCREEN_MARGIN
+from config import ANIMATION_DELAY, COLS, EMPTY_COLOR, ROWS
 from maze import Maze
 from search_state import SearchState
-from visualization import draw_cells, draw_panel, load_fonts
+from visualization import compute_layout, draw_board, draw_panel, load_fonts
 
 SCREEN_SIZE = (1280, 720)
 FPS = 60
-
-Layout = namedtuple("Layout", ["cell_size", "offset_x", "offset_y", "maze_area_width"])
-
-
-def compute_layout(screen_width, screen_height):
-    """Fit the maze (centered, with margins) into the area left of the panel."""
-    maze_area_width = screen_width - PANEL_WIDTH
-    available_width = maze_area_width - 2 * SCREEN_MARGIN
-    available_height = screen_height - 2 * SCREEN_MARGIN
-
-    cell_size = min(available_width // COLS, available_height // ROWS)
-
-    offset_x = (maze_area_width - cell_size * COLS) // 2
-    offset_y = (screen_height - cell_size * ROWS) // 2
-
-    return Layout(cell_size, offset_x, offset_y, maze_area_width)
 
 
 def new_maze():
@@ -41,7 +23,7 @@ def main():
     screen = pygame.display.set_mode(SCREEN_SIZE)
     pygame.display.set_caption("AI Maze Search Visualizer")
     screen_width, screen_height = screen.get_size()
-    layout = compute_layout(screen_width, screen_height)
+    layout = compute_layout(screen_width, screen_height, ROWS, COLS)
 
     clock = pygame.time.Clock()
 
@@ -85,27 +67,9 @@ def main():
         search.update(pygame.time.get_ticks())
 
         # --- Draw ---
-        draw_cells(
-            screen,
-            maze.grid,
-            maze.start,
-            maze.goal,
-            search.visible_explored,
-            search.visible_path,
-            layout.cell_size,
-            layout.offset_x,
-            layout.offset_y,
-        )
-
-        draw_panel(
-            screen,
-            layout.maze_area_width,
-            screen_height,
-            algorithm_names,
-            selected_index,
-            search,
-            fonts,
-        )
+        screen.fill(EMPTY_COLOR)  # clear last frame
+        draw_board(screen, maze, search.visible_explored, search.visible_path, layout)
+        draw_panel(screen, layout, algorithm_names, selected_index, search, fonts)
 
         pygame.display.flip()
         clock.tick(FPS)

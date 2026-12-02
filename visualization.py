@@ -1,118 +1,124 @@
+from collections import namedtuple
+
 import pygame
 
 from config import (
-    EMPTY_COLOR,
+    ACCENT_COLOR,
     EXPLORED_COLOR,
     GOAL_COLOR,
+    MUTED_TEXT_COLOR,
+    PANEL_BG_COLOR,
+    PANEL_BOX_COLOR,
+    PANEL_WIDTH,
     PATH_COLOR,
+    SCREEN_MARGIN,
     START_COLOR,
+    TEXT_COLOR,
     WALL_COLOR,
 )
 
+WALL_THICKNESS = 2
+CELL_INSET = 3  # gap between a cell's edge and its explored/path fill
 
-def draw_cells(
-    screen,
-    grid,
-    start,
-    goal,
-    explored=None,
-    path=None,
-    cell_size=20,
-    offset_x=0,
-    offset_y=0,
-):
-    explored = explored or []
-    path = path or []
+# =====================================================================
+# Layout
+# =====================================================================
 
+Layout = namedtuple("Layout", ["cell_size", "offset_x", "offset_y", "maze_area_width"])
+
+
+def compute_layout(screen_width, screen_height, rows, cols):
+    """Fit the maze (centered, with margins) into the area left of the panel."""
+    maze_area_width = screen_width - PANEL_WIDTH
+    available_width = maze_area_width - 2 * SCREEN_MARGIN
+    available_height = screen_height - 2 * SCREEN_MARGIN
+
+    cell_size = min(available_width // cols, available_height // rows)
+
+    offset_x = (maze_area_width - cell_size * cols) // 2
+    offset_y = (screen_height - cell_size * rows) // 2
+
+    return Layout(cell_size, offset_x, offset_y, maze_area_width)
+
+
+def cell_rect(cell, layout, inset=0):
+    """Screen rectangle of grid cell (row, col), optionally shrunk by `inset` px per side."""
+    row, col = cell
+    size = layout.cell_size
+    return pygame.Rect(
+        layout.offset_x + col * size + inset,
+        layout.offset_y + row * size + inset,
+        size - 2 * inset,
+        size - 2 * inset,
+    )
+
+
+# =====================================================================
+# Maze board
+# =====================================================================
+
+
+def draw_board(screen, maze, explored, path, layout):
+    """Draw the maze walls, the search overlay, and the start/goal markers."""
+    draw_walls(screen, maze.grid, layout)
+
+    endpoints = {maze.start, maze.goal}  # keep the markers visible on top
+    draw_cell_fills(screen, explored, EXPLORED_COLOR, layout, skip=endpoints)
+    draw_cell_fills(screen, path, PATH_COLOR, layout, skip=endpoints)
+
+    draw_marker(screen, maze.start, START_COLOR, layout)
+    draw_marker(screen, maze.goal, GOAL_COLOR, layout)
+
+
+def draw_walls(screen, grid, layout):
+    """For every passage cell, draw a line on each side that borders a wall or the edge."""
     rows = len(grid)
     cols = len(grid[0])
 
-    wall_tickness = 2
-
-    screen.fill(EMPTY_COLOR)
-
-    # Draw maze walls
     for row in range(rows):
         for col in range(cols):
-            if grid[row][col] == 0:
-                x = offset_x + col * cell_size
-                y = offset_y + row * cell_size
+            if grid[row][col] != 0:
+                continue
 
-                # Top wall
-                if row == 0 or grid[row - 1][col] == 1:
-                    pygame.draw.line(
-                        screen, WALL_COLOR, (x, y), (x + cell_size, y), wall_tickness
-                    )
+            rect = cell_rect((row, col), layout)
 
-                # Bottom wall
-                if row == rows - 1 or grid[row + 1][col] == 1:
-                    pygame.draw.line(
-                        screen,
-                        WALL_COLOR,
-                        (x, y + cell_size),
-                        (x + cell_size, y + cell_size),
-                        wall_tickness,
-                    )
+            sides = [
+                (row == 0 or grid[row - 1][col] == 1, rect.topleft, rect.topright),
+                (row == rows - 1 or grid[row + 1][col] == 1, rect.bottomleft, rect.bottomright),
+                (col == 0 or grid[row][col - 1] == 1, rect.topleft, rect.bottomleft),
+                (col == cols - 1 or grid[row][col + 1] == 1, rect.topright, rect.bottomright),
+            ]
 
-                # Left wall
-                if col == 0 or grid[row][col - 1] == 1:
-                    pygame.draw.line(
-                        screen,
-                        WALL_COLOR,
-                        (x, y),
-                        (x, y + cell_size),
-                        wall_tickness,
-                    )
-
-                # Right wall
-                if col == cols - 1 or grid[row][col + 1] == 1:
-                    pygame.draw.line(
-                        screen,
-                        WALL_COLOR,
-                        (x + cell_size, y),
-                        (x + cell_size, y + cell_size),
-                        wall_tickness,
-                    )
-
-    # Draw explored cells
-    for row, col in explored:
-        if (row, col) != start and (row, col) != goal:
-            rect = (
-                offset_x + col * cell_size + 3,
-                offset_y + row * cell_size + 3,
-                cell_size - 6,
-                cell_size - 6,
-            )
-            pygame.draw.rect(screen, EXPLORED_COLOR, rect)
-
-    # Draw final path
-    for row, col in path:
-        if (row, col) != start and (row, col) != goal:
-            rect = (
-                offset_x + col * cell_size + 3,
-                offset_y + row * cell_size + 3,
-                cell_size - 6,
-                cell_size - 6,
-            )
-            pygame.draw.rect(screen, PATH_COLOR, rect)
-
-    # Draw start and goal
-    draw_marker(screen, start, START_COLOR, cell_size, offset_x, offset_y)
-    draw_marker(screen, goal, GOAL_COLOR, cell_size, offset_x, offset_y)
+            for is_wall, line_start, line_end in sides:
+                if is_wall:
+                    pygame.draw.line(screen, WALL_COLOR, line_start, line_end, WALL_THICKNESS)
 
 
-def draw_marker(screen, position, color, cell_size, offset_x, offset_y):
-    row, col = position
-
-    center_x = offset_x + col * cell_size + cell_size // 2
-    center_y = offset_y + row * cell_size + cell_size // 2
-
-    radius = cell_size // 3
-
-    pygame.draw.circle(screen, color, (center_x, center_y), radius)
+def draw_cell_fills(screen, cells, color, layout, skip=()):
+    """Fill each cell in `cells` with a slightly inset square, except those in `skip`."""
+    for cell in cells:
+        if cell not in skip:
+            pygame.draw.rect(screen, color, cell_rect(cell, layout, CELL_INSET))
 
 
-# ------------------
+def draw_marker(screen, cell, color, layout):
+    """Draw a circle in the center of `cell`."""
+    rect = cell_rect(cell, layout)
+    pygame.draw.circle(screen, color, rect.center, layout.cell_size // 3)
+
+
+# =====================================================================
+# Side panel
+# =====================================================================
+
+PANEL_PADDING = 25
+PANEL_TOP = 30
+SECTION_GAP = 15  # space after a section, before the next heading
+HEADING_HEIGHT = 30
+LINE_HEIGHT = 25  # one line of "normal" text
+VALUE_HEIGHT = 45  # one big ("title" font) number
+CONTROL_ROW_HEIGHT = 30
+ALGORITHM_BOX_HEIGHT = 55
 
 
 def load_fonts():
@@ -124,118 +130,131 @@ def load_fonts():
     }
 
 
-def draw_text(screen, text, font, color, x, y):
-    surface = font.render(str(text), True, color)
-    screen.blit(surface, (x, y))
+class PanelPen:
+    """Writes panel rows top to bottom, keeping track of the current y position.
+
+    Each method draws at the current y and then moves y down, so a section
+    only says *what* to draw and how tall it is, never absolute coordinates.
+    """
+
+    def __init__(self, screen, fonts, left, right, top):
+        self.screen = screen
+        self.fonts = fonts
+        self.left = left  # x where left-aligned text starts
+        self.right = right  # x where right-aligned text ends
+        self.y = top
+
+    def text(self, text, font, color, height, indent=0):
+        surface = self.fonts[font].render(str(text), True, color)
+        self.screen.blit(surface, (self.left + indent, self.y))
+        self.y += height
+
+    def label_value(self, label, value, font, label_color, value_color, height):
+        """Label on the left, value right-aligned on the same line."""
+        label_surface = self.fonts[font].render(str(label), True, label_color)
+        self.screen.blit(label_surface, (self.left, self.y))
+
+        value_surface = self.fonts[font].render(str(value), True, value_color)
+        value_rect = value_surface.get_rect(topright=(self.right, self.y))
+        self.screen.blit(value_surface, value_rect)
+
+        self.y += height
+
+    def heading(self, text):
+        self.text(text, "heading", MUTED_TEXT_COLOR, HEADING_HEIGHT)
+
+    def gap(self, height=SECTION_GAP):
+        self.y += height
 
 
-def draw_panel(
-    screen,
-    panel_x,
-    screen_height,
-    algorithm_names,
-    selected_index,
-    search,
-    fonts,
-):
+def draw_panel(screen, layout, algorithm_names, selected_index, search, fonts):
     """Draw the side panel. `search` is the SearchState being shown."""
+    panel_x = layout.maze_area_width
     panel_width = screen.get_width() - panel_x
+    screen_height = screen.get_height()
 
-    # Colors
-    panel_bg = (12, 12, 12)
-    border_color = (0, 255, 0)
-    text_color = (230, 230, 230)
-    muted_color = (150, 150, 150)
-    blue = (40, 100, 255)
-    yellow = (255, 220, 0)
+    # Background and separator line
+    pygame.draw.rect(screen, PANEL_BG_COLOR, (panel_x, 0, panel_width, screen_height))
+    pygame.draw.line(screen, ACCENT_COLOR, (panel_x, 0), (panel_x, screen_height), 2)
 
-    # # Fonts
-    # title_font = pygame.font.SysFont("consolas", 30, bold=True)
-    # heading_font = pygame.font.SysFont("consolas", 18, bold=True)
-    # normal_font = pygame.font.SysFont("consolas", 17)
-    # small_font = pygame.font.SysFont("consolas", 15)
-
-    padding = 25
-    x = panel_x + padding
-
-    # Panel background
-    pygame.draw.rect(
+    pen = PanelPen(
         screen,
-        panel_bg,
-        (panel_x, 0, panel_width, screen_height),
+        fonts,
+        left=panel_x + PANEL_PADDING,
+        right=panel_x + panel_width - PANEL_PADDING,
+        top=PANEL_TOP,
     )
 
-    # Panel separator
-    pygame.draw.line(
-        screen,
-        border_color,
-        (panel_x, 0),
-        (panel_x, screen_height),
-        2,
-    )
+    draw_header(pen)
+    draw_algorithm_section(pen, algorithm_names[selected_index])
+    draw_status_section(pen, search)
+    draw_statistics_section(pen, search)
+    draw_controls_section(pen, algorithm_names)
 
-    # Header
-    draw_text(screen, "AI MAZE", fonts["title"], border_color, x, 30)
-    draw_text(screen, "SEARCH VISUALIZER", fonts["small"], muted_color, x, 65)
 
-    # Algorithm section
-    draw_text(screen, "ALGORITHM", fonts["heading"], muted_color, x, 105)
+def draw_header(pen):
+    pen.text("AI MAZE", "title", ACCENT_COLOR, 35)
+    pen.text("SEARCH VISUALIZER", "small", MUTED_TEXT_COLOR, LINE_HEIGHT)
+    pen.gap()
 
-    algorithm_name = algorithm_names[selected_index].upper()
 
-    pygame.draw.rect(
-        screen,
-        (20, 40, 20),
-        (x, 130, panel_width - 2 * padding, 55),
-        border_radius=8,
-    )
+def draw_algorithm_section(pen, algorithm_name):
+    pen.heading("ALGORITHM")
 
-    draw_text(screen, algorithm_name, fonts["title"], border_color, x + 15, 140)
+    box = (pen.left, pen.y, pen.right - pen.left, ALGORITHM_BOX_HEIGHT)
+    pygame.draw.rect(pen.screen, PANEL_BOX_COLOR, box, border_radius=8)
 
-    # Status section
-    draw_text(screen, "STATUS", fonts["heading"], muted_color, x, 205)
+    # Name sits inside the box, 10px from its top; together they span the box height
+    pen.gap(10)
+    pen.text(algorithm_name.upper(), "title", ACCENT_COLOR, ALGORITHM_BOX_HEIGHT - 10, indent=15)
+    pen.gap()
 
+
+def search_status(search):
+    """Status label and its color for the current search state."""
     if search.paused:
-        status = "Paused"
-        status_color = yellow
-    elif search.completed:
-        status = "Completed"
-        status_color = border_color
-    elif search.searching:
-        status = "Searching..."
-        status_color = blue
-    else:
-        status = "Ready"
-        status_color = text_color
+        return "Paused", PATH_COLOR
+    if search.completed:
+        return "Completed", ACCENT_COLOR
+    if search.searching:
+        return "Searching...", EXPLORED_COLOR
+    return "Ready", TEXT_COLOR
 
-    draw_text(screen, status, fonts["normal"], status_color, x, 235)
 
-    # Statistics section
-    draw_text(screen, "STATISTICS", fonts["heading"], muted_color, x, 275)
+def draw_status_section(pen, search):
+    pen.heading("STATUS")
 
-    draw_text(screen, "Explored", fonts["normal"], muted_color, x, 310)
-    draw_text(screen, len(search.visible_explored), fonts["title"], blue, x, 335)
+    status, color = search_status(search)
+    pen.text(status, "normal", color, LINE_HEIGHT)
+    pen.gap()
 
-    draw_text(screen, "Path length (moves)", fonts["normal"], muted_color, x, 380)
-    draw_text(screen, search.path_moves, fonts["title"], yellow, x, 405)
 
-    # Algorithm time: label on the left, value right-aligned on the same line
-    draw_text(screen, "Time", fonts["normal"], muted_color, x, 450)
+def draw_statistics_section(pen, search):
+    pen.heading("STATISTICS")
 
-    time_surface = fonts["normal"].render(
-        f"{search.shown_time_ms:.3f} ms", True, text_color
+    pen.text("Explored", "normal", MUTED_TEXT_COLOR, LINE_HEIGHT)
+    pen.text(len(search.visible_explored), "title", EXPLORED_COLOR, VALUE_HEIGHT)
+
+    pen.text("Path length (moves)", "normal", MUTED_TEXT_COLOR, LINE_HEIGHT)
+    pen.text(search.path_moves, "title", PATH_COLOR, VALUE_HEIGHT)
+
+    pen.label_value(
+        "Time",
+        f"{search.shown_time_ms:.3f} ms",
+        "normal",
+        MUTED_TEXT_COLOR,
+        TEXT_COLOR,
+        LINE_HEIGHT,
     )
-    time_rect = time_surface.get_rect()
-    time_rect.topright = (panel_x + panel_width - padding, 450)
-    screen.blit(time_surface, time_rect)
+    pen.gap()
 
-    # Controls section
-    draw_text(screen, "CONTROLS", fonts["heading"], muted_color, x, 485)
+
+def draw_controls_section(pen, algorithm_names):
+    pen.heading("CONTROLS")
 
     # Algorithm keys come from the registry: first name -> "1", second -> "2", ...
     algorithm_controls = [
-        (name, str(number))
-        for number, name in enumerate(algorithm_names, start=1)
+        (name, str(number)) for number, name in enumerate(algorithm_names, start=1)
     ]
 
     controls = [
@@ -247,19 +266,5 @@ def draw_panel(
         ("Exit", "ESC"),
     ]
 
-    control_y = 515
-
     for label, key in controls:
-        draw_text(screen, label, fonts["small"], text_color, x, control_y)
-
-        key_surface = fonts["small"].render(key, True, border_color)
-        key_rect = key_surface.get_rect()
-
-        key_rect.topright = (
-            panel_x + panel_width - padding,
-            control_y,
-        )
-
-        screen.blit(key_surface, key_rect)
-
-        control_y += 30
+        pen.label_value(label, key, "small", TEXT_COLOR, ACCENT_COLOR, CONTROL_ROW_HEIGHT)
