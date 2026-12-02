@@ -135,14 +135,10 @@ def draw_panel(
     screen_height,
     algorithm_names,
     selected_index,
-    explored_count,
-    path_length,
-    searching,
-    paused,
-    completed,
-    execution_time_ms,
+    search,
     fonts,
 ):
+    """Draw the side panel. `search` is the SearchState being shown."""
     panel_width = screen.get_width() - panel_x
 
     # Colors
@@ -199,13 +195,13 @@ def draw_panel(
     # Status section
     draw_text(screen, "STATUS", fonts["heading"], muted_color, x, 205)
 
-    if paused:
+    if search.paused:
         status = "Paused"
         status_color = yellow
-    elif completed:
+    elif search.completed:
         status = "Completed"
         status_color = border_color
-    elif searching:
+    elif search.searching:
         status = "Searching..."
         status_color = blue
     else:
@@ -218,16 +214,16 @@ def draw_panel(
     draw_text(screen, "STATISTICS", fonts["heading"], muted_color, x, 275)
 
     draw_text(screen, "Explored", fonts["normal"], muted_color, x, 310)
-    draw_text(screen, explored_count, fonts["title"], blue, x, 335)
+    draw_text(screen, len(search.visible_explored), fonts["title"], blue, x, 335)
 
     draw_text(screen, "Path length (moves)", fonts["normal"], muted_color, x, 380)
-    draw_text(screen, path_length, fonts["title"], yellow, x, 405)
+    draw_text(screen, search.path_moves, fonts["title"], yellow, x, 405)
 
     # Algorithm time: label on the left, value right-aligned on the same line
     draw_text(screen, "Time", fonts["normal"], muted_color, x, 450)
 
     time_surface = fonts["normal"].render(
-        f"{execution_time_ms:.3f} ms", True, text_color
+        f"{search.shown_time_ms:.3f} ms", True, text_color
     )
     time_rect = time_surface.get_rect()
     time_rect.topright = (panel_x + panel_width - padding, 450)
