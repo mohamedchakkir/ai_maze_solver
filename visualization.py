@@ -1,3 +1,4 @@
+import math
 from collections import namedtuple
 
 import pygame
@@ -85,14 +86,24 @@ def draw_walls(screen, grid, layout):
 
             sides = [
                 (row == 0 or grid[row - 1][col] == WALL, rect.topleft, rect.topright),
-                (row == rows - 1 or grid[row + 1][col] == WALL, rect.bottomleft, rect.bottomright),
+                (
+                    row == rows - 1 or grid[row + 1][col] == WALL,
+                    rect.bottomleft,
+                    rect.bottomright,
+                ),
                 (col == 0 or grid[row][col - 1] == WALL, rect.topleft, rect.bottomleft),
-                (col == cols - 1 or grid[row][col + 1] == WALL, rect.topright, rect.bottomright),
+                (
+                    col == cols - 1 or grid[row][col + 1] == WALL,
+                    rect.topright,
+                    rect.bottomright,
+                ),
             ]
 
             for is_wall, line_start, line_end in sides:
                 if is_wall:
-                    pygame.draw.line(screen, WALL_COLOR, line_start, line_end, WALL_THICKNESS)
+                    pygame.draw.line(
+                        screen, WALL_COLOR, line_start, line_end, WALL_THICKNESS
+                    )
 
 
 def draw_cell_fills(screen, cells, color, layout, skip=()):
@@ -119,6 +130,8 @@ HEADING_HEIGHT = 30
 LINE_HEIGHT = 25  # one line of "normal" text
 VALUE_HEIGHT = 45  # one big ("title" font) number
 CONTROL_ROW_HEIGHT = 30
+CONTROL_COLUMNS = 2
+CONTROL_COLUMN_GAP = 20  # space between the two control columns
 ALGORITHM_BOX_HEIGHT = 55
 
 
@@ -207,7 +220,13 @@ def draw_algorithm_section(pen, algorithm_name):
 
     # Name sits inside the box, 10px from its top; together they span the box height
     pen.gap(10)
-    pen.text(algorithm_name.upper(), "title", ACCENT_COLOR, ALGORITHM_BOX_HEIGHT - 10, indent=15)
+    pen.text(
+        algorithm_name.upper(),
+        "title",
+        ACCENT_COLOR,
+        ALGORITHM_BOX_HEIGHT - 10,
+        indent=15,
+    )
     pen.gap()
 
 
@@ -267,5 +286,25 @@ def draw_controls_section(pen, algorithm_names):
         ("Exit", "ESC"),
     ]
 
-    for label, key in controls:
-        pen.label_value(label, key, "small", TEXT_COLOR, ACCENT_COLOR, CONTROL_ROW_HEIGHT)
+    # Two columns, filled top to bottom: the left column fills up first
+    rows = math.ceil(len(controls) / CONTROL_COLUMNS)
+    column_width = (pen.right - pen.left - CONTROL_COLUMN_GAP) // CONTROL_COLUMNS
+    top = pen.y
+
+    for index, (label, key) in enumerate(controls):
+        column, row = divmod(index, rows)
+        left = pen.left + column * (column_width + CONTROL_COLUMN_GAP)
+
+        # A small pen per cell, so label_value aligns within the column
+        cell_pen = PanelPen(
+            pen.screen,
+            pen.fonts,
+            left=left,
+            right=left + column_width,
+            top=top + row * CONTROL_ROW_HEIGHT,
+        )
+        cell_pen.label_value(
+            label, key, "small", TEXT_COLOR, ACCENT_COLOR, CONTROL_ROW_HEIGHT
+        )
+
+    pen.y = top + rows * CONTROL_ROW_HEIGHT
