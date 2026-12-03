@@ -20,4 +20,5 @@ PANEL_BOX_COLOR = (20, 40, 20)  # background of the selected-algorithm box
 TEXT_COLOR = (230, 230, 230)
 MUTED_TEXT_COLOR = (150, 150, 150)
 
-ANIMATION_DELAY = 30
+ANIMATION_DELAY = 30  # slowest replay speed: ms per explored cell
+REPLAY_DURATION = 10000  # target ms for a whole replay (bigger mazes go faster)

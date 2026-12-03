@@ -1,10 +1,16 @@
 import pygame
 
 from algorithms import ALGORITHMS
-from config import ANIMATION_DELAY, COLS, EMPTY_COLOR, ROWS
+from config import ANIMATION_DELAY, COLS, EMPTY_COLOR, REPLAY_DURATION, ROWS
 from maze import Maze
 from search_state import SearchState
-from visualization import compute_layout, draw_board, draw_panel, load_fonts
+from visualization import (
+    compute_layout,
+    draw_board,
+    draw_panel,
+    load_fonts,
+    render_walls,
+)
 
 SCREEN_SIZE = (1280, 720)
 FPS = 60
@@ -28,7 +34,8 @@ def main():
     clock = pygame.time.Clock()
 
     maze = new_maze()
-    search = SearchState(ANIMATION_DELAY)
+    walls = render_walls(maze.grid, layout)  # walls never change during a search
+    search = SearchState(ANIMATION_DELAY, REPLAY_DURATION)
 
     selected_index = 0  # position in ALGORITHMS; key 1 selects index 0
     algorithm_names = [name for name, _ in ALGORITHMS]
@@ -49,13 +56,14 @@ def main():
                     search.run(algorithm, maze, pygame.time.get_ticks())
 
                 elif event.key == pygame.K_p:
-                    search.toggle_pause()
+                    search.toggle_pause(pygame.time.get_ticks())
 
                 elif event.key == pygame.K_c:
                     search.clear()
 
                 elif event.key == pygame.K_r:
                     maze = new_maze()
+                    walls = render_walls(maze.grid, layout)
                     search.clear()
 
                 # Number keys 1..N select the matching entry in ALGORITHMS
@@ -68,7 +76,9 @@ def main():
 
         # --- Draw ---
         screen.fill(EMPTY_COLOR)  # clear last frame
-        draw_board(screen, maze, search.visible_explored, search.visible_path, layout)
+        draw_board(
+            screen, maze, walls, search.visible_explored, search.visible_path, layout
+        )
         draw_panel(screen, layout, algorithm_names, selected_index, search, fonts)
 
         pygame.display.flip()

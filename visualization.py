@@ -5,6 +5,7 @@ import pygame
 
 from config import (
     ACCENT_COLOR,
+    EMPTY_COLOR,
     EXPLORED_COLOR,
     GOAL_COLOR,
     MUTED_TEXT_COLOR,
@@ -23,7 +24,9 @@ from maze import PASSAGE, WALL
 # Layout
 # =====================================================================
 
-Layout = namedtuple("Layout", ["cell_size", "offset_x", "offset_y", "maze_area_width"])
+Layout = namedtuple(
+    "Layout", ["cell_size", "offset_x", "offset_y", "maze_area_width", "screen_height"]
+)
 
 
 def compute_layout(screen_width, screen_height, rows, cols):
@@ -37,7 +40,7 @@ def compute_layout(screen_width, screen_height, rows, cols):
     offset_x = (maze_area_width - cell_size * cols) // 2
     offset_y = (screen_height - cell_size * rows) // 2
 
-    return Layout(cell_size, offset_x, offset_y, maze_area_width)
+    return Layout(cell_size, offset_x, offset_y, maze_area_width, screen_height)
 
 
 def cell_rect(cell, layout, inset=0):
@@ -57,9 +60,21 @@ def cell_rect(cell, layout, inset=0):
 # =====================================================================
 
 
-def draw_board(screen, maze, explored, path, layout):
-    """Draw the maze walls, the search overlay, and the start/goal markers."""
-    draw_walls(screen, maze.grid, layout)
+def render_walls(grid, layout):
+    """Draw the walls once onto their own surface, covering the maze area.
+
+    Walls only change with a new maze, so the main loop keeps this surface
+    and blits it each frame instead of redrawing every wall line.
+    """
+    surface = pygame.Surface((layout.maze_area_width, layout.screen_height))
+    surface.fill(EMPTY_COLOR)
+    draw_walls(surface, grid, layout)
+    return surface
+
+
+def draw_board(screen, maze, walls, explored, path, layout):
+    """Draw the cached walls, the search overlay, and the start/goal markers."""
+    screen.blit(walls, (0, 0))
 
     endpoints = {maze.start, maze.goal}  # keep the markers visible on top
     draw_cell_fills(screen, explored, EXPLORED_COLOR, layout, skip=endpoints)

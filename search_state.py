@@ -8,8 +8,9 @@ class SearchState:
     `run` and `update`, so this class can be tested without a window.
     """
 
-    def __init__(self, animation_delay):
-        self.animation_delay = animation_delay  # ms between animation steps
+    def __init__(self, max_cell_delay, replay_duration):
+        self.max_cell_delay = max_cell_delay  # slowest replay: ms per cell
+        self.replay_duration = replay_duration  # target ms for a whole replay
         self.clear()
 
     def clear(self):
@@ -19,7 +20,9 @@ class SearchState:
         self.animation_index = 0  # how many explored cells are shown
         self.searching = False  # True once a search has been run
         self.paused = False
-        self.last_step_time = 0
+        self.paused_at = 0  # time (ms) the replay was paused
+        self.start_time = 0  # time (ms) the replay started, shifted by pauses
+        self.cell_delay = self.max_cell_delay  # ms per cell for this run
         self.execution_time_ms = 0.0
 
     def run(self, algorithm, maze, now):
@@ -28,10 +31,17 @@ class SearchState:
         self.explored, self.path = algorithm(maze)
         self.execution_time_ms = (time.perf_counter() - start_time) * 1000
 
+        # Aim for the whole replay to take `replay_duration`, but never go
+        # slower than `max_cell_delay` per cell (keeps small mazes as before)
+        if self.explored:
+            self.cell_delay = min(
+                self.max_cell_delay, self.replay_duration / len(self.explored)
+            )
+
         self.animation_index = 0
         self.searching = True
         self.paused = False
-        self.last_step_time = now
+        self.start_time = now
 
     @property
     def animating(self):
@@ -43,20 +53,23 @@ class SearchState:
         """A search was run and the replay has shown every explored cell."""
         return self.searching and self.animation_index >= len(self.explored)
 
-    def toggle_pause(self):
-        """Pause/resume; only has an effect while the replay is running."""
-        if self.animating:
-            self.paused = not self.paused
+    def toggle_pause(self, now):
+        """Pause/resume at `now` (ms); only has an effect while the replay is running."""
+        if not self.animating:
+            return
+
+        if self.paused:
+            # Shift the start forward so the paused time does not count
+            self.start_time += now - self.paused_at
+        else:
+            self.paused_at = now
+        self.paused = not self.paused
 
     def update(self, now):
-        """Advance the replay by one cell if enough time (ms) has passed."""
-        if (
-            self.animating
-            and not self.paused
-            and now - self.last_step_time >= self.animation_delay
-        ):
-            self.animation_index += 1
-            self.last_step_time = now
+        """Show as many cells as fit in the time (ms) since the replay started."""
+        if self.animating and not self.paused:
+            cells_due = int((now - self.start_time) / self.cell_delay)
+            self.animation_index = min(len(self.explored), cells_due)
 
     @property
     def visible_explored(self):
