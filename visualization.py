@@ -19,9 +19,6 @@ from config import (
 )
 from maze import PASSAGE, WALL
 
-WALL_THICKNESS = 2
-CELL_INSET = 3  # gap between a cell's edge and its explored/path fill
-
 # =====================================================================
 # Layout
 # =====================================================================
@@ -77,6 +74,8 @@ def draw_walls(screen, grid, layout):
     rows = len(grid)
     cols = len(grid[0])
 
+    wall_tickness = max(1, layout.cell_size // 12)
+
     for row in range(rows):
         for col in range(cols):
             if grid[row][col] != PASSAGE:
@@ -102,21 +101,26 @@ def draw_walls(screen, grid, layout):
             for is_wall, line_start, line_end in sides:
                 if is_wall:
                     pygame.draw.line(
-                        screen, WALL_COLOR, line_start, line_end, WALL_THICKNESS
+                        screen, WALL_COLOR, line_start, line_end, wall_tickness
                     )
 
 
 def draw_cell_fills(screen, cells, color, layout, skip=()):
     """Fill each cell in `cells` with a slightly inset square, except those in `skip`."""
+
+    inset = min(3, (layout.cell_size - 1) // 4)
+
     for cell in cells:
         if cell not in skip:
-            pygame.draw.rect(screen, color, cell_rect(cell, layout, CELL_INSET))
+            pygame.draw.rect(screen, color, cell_rect(cell, layout, inset))
 
 
 def draw_marker(screen, cell, color, layout):
     """Draw a circle in the center of `cell`."""
     rect = cell_rect(cell, layout)
-    pygame.draw.circle(screen, color, rect.center, layout.cell_size // 3)
+    radius = max(1, layout.cell_size // 3)
+
+    pygame.draw.circle(screen, color, rect.center, radius)
 
 
 # =====================================================================
