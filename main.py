@@ -5,6 +5,7 @@ from config import ANIMATION_DELAY, COLS, EMPTY_COLOR, REPLAY_DURATION, ROWS
 from maze import Maze
 from search_state import SearchState
 from visualization import (
+    ExploredCache,
     compute_layout,
     draw_board,
     draw_panel,
@@ -35,6 +36,7 @@ def main():
 
     maze = new_maze()
     walls = render_walls(maze.grid, layout)  # walls never change during a search
+    explored_cache = ExploredCache()  # resets itself on clear / new maze
     search = SearchState(ANIMATION_DELAY, REPLAY_DURATION)
 
     selected_index = 0  # position in ALGORITHMS; key 1 selects index 0
@@ -77,7 +79,13 @@ def main():
         # --- Draw ---
         screen.fill(EMPTY_COLOR)  # clear last frame
         draw_board(
-            screen, maze, walls, search.visible_explored, search.visible_path, layout
+            screen,
+            maze,
+            walls,
+            explored_cache,
+            search.visible_explored,
+            search.visible_path,
+            layout,
         )
         draw_panel(screen, layout, algorithm_names, selected_index, search, fonts)
 

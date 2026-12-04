@@ -72,12 +72,37 @@ def render_walls(grid, layout):
     return surface
 
 
-def draw_board(screen, maze, walls, explored, path, layout):
-    """Draw the cached walls, the search overlay, and the start/goal markers."""
-    screen.blit(walls, (0, 0))
+class ExploredCache:
+    """Walls plus the explored cells drawn so far, kept between frames.
 
+    Each frame only the newly revealed cells are drawn. When the visible count
+    drops (clear, new run, new maze) or the walls surface changes, the cache
+    starts over from a fresh copy of the walls.
+    """
+
+    def __init__(self):
+        self.surface = None
+        self.walls = None  # the walls surface the cache was built from
+        self.drawn = 0  # how many explored cells are already on the surface
+
+    def update(self, walls, explored, layout, skip):
+        if walls is not self.walls or len(explored) < self.drawn:
+            self.surface = walls.copy()
+            self.walls = walls
+            self.drawn = 0
+
+        new_cells = explored[self.drawn :]
+        draw_cell_fills(self.surface, new_cells, EXPLORED_COLOR, layout, skip=skip)
+        self.drawn = len(explored)
+
+
+def draw_board(screen, maze, walls, explored_cache, explored, path, layout):
+    """Draw the cached walls and explored cells, then the path and markers."""
     endpoints = {maze.start, maze.goal}  # keep the markers visible on top
-    draw_cell_fills(screen, explored, EXPLORED_COLOR, layout, skip=endpoints)
+
+    explored_cache.update(walls, explored, layout, skip=endpoints)
+    screen.blit(explored_cache.surface, (0, 0))
+
     draw_cell_fills(screen, path, PATH_COLOR, layout, skip=endpoints)
 
     draw_marker(screen, maze.start, START_COLOR, layout)
