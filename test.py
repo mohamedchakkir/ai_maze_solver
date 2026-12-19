@@ -1,6 +1,6 @@
-"""Tests for the search algorithms.
-
-Run with:  python -m unittest test        (no extra packages needed)
+"""
+Tests for the search algorithms.
+Run with:  python -m unittest test    
 """
 
 import itertools
