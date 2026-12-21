@@ -4,6 +4,10 @@ import random
 PASSAGE = 0
 WALL = 1
 
+# Kinds of generation steps (recorded for the animation)
+CARVE = "carve"
+BACKTRACK = "backtrack"
+
 
 class Maze:
     def __init__(self, rows, cols):
@@ -14,6 +18,7 @@ class Maze:
         self.goal = (rows - 1, cols - 1)
 
         self.grid = []
+        self.generation_steps = []  # (kind, cells) in the order they happened
 
     def create_empty_grid(self):
         """A rows x cols grid filled with walls (each row is a separate list)."""
@@ -62,6 +67,9 @@ class Maze:
         visited.add(start)
         self.grid[start[0]][start[1]] = PASSAGE
 
+        # 6. Start recording the steps for the animation
+        self.generation_steps = [(CARVE, (start,))]
+
         while stack:
             current = stack[-1]
 
@@ -81,10 +89,24 @@ class Maze:
                 # Mark the new cell and continue exploring
                 visited.add(neighbor)
                 stack.append(neighbor)
+                self.generation_steps.append(
+                    (CARVE, ((wall_row, wall_col), neighbor))
+                )
 
             else:
                 # No unvisited neighbours: backtrack
-                stack.pop()
+                finished = stack.pop()
+
+                if stack:
+                    # Also un-highlight the wall we came through
+                    previous = stack[-1]
+                    wall_row = (finished[0] + previous[0]) // 2
+                    wall_col = (finished[1] + previous[1]) // 2
+                    self.generation_steps.append(
+                        (BACKTRACK, (finished, (wall_row, wall_col)))
+                    )
+                else:
+                    self.generation_steps.append((BACKTRACK, (finished,)))
 
     def connect_endpoints(self):
         # Connect the start to the maze

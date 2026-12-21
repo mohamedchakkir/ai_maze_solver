@@ -5,6 +5,7 @@ import pygame
 
 from config import (
     ACCENT_COLOR,
+    CARVING_COLOR,
     EMPTY_COLOR,
     EXPLORED_COLOR,
     GOAL_COLOR,
@@ -18,7 +19,7 @@ from config import (
     TEXT_COLOR,
     WALL_COLOR,
 )
-from maze import PASSAGE, WALL
+from maze import CARVE, PASSAGE, WALL
 
 # =====================================================================
 # Layout
@@ -94,6 +95,49 @@ class ExploredCache:
         new_cells = explored[self.drawn :]
         draw_cell_fills(self.surface, new_cells, EXPLORED_COLOR, layout, skip=skip)
         self.drawn = len(explored)
+
+
+class GenerationCache:
+    """The maze being carved, kept between frames.
+
+    Starts as one solid block of wall. Each frame only the newly revealed
+    steps are painted: a carve paints its cells in CARVING_COLOR (on the
+    stack), a backtrack paints them back to EMPTY_COLOR (finished).
+    """
+
+    def __init__(self):
+        self.surface = None
+        self.steps = None  # the steps list the cache was built from
+        self.drawn = 0  # how many steps are already on the surface
+
+    def update(self, maze, visible_count, layout):
+        steps = maze.generation_steps
+        if steps is not self.steps or visible_count < self.drawn:
+            self.surface = pygame.Surface(
+                (layout.maze_area_width, layout.screen_height)
+            )
+            self.surface.fill(EMPTY_COLOR)
+            maze_rect = (
+                layout.offset_x,
+                layout.offset_y,
+                maze.cols * layout.cell_size,
+                maze.rows * layout.cell_size,
+            )
+            pygame.draw.rect(self.surface, WALL_COLOR, maze_rect)
+            self.steps = steps
+            self.drawn = 0
+
+        for kind, cells in steps[self.drawn : visible_count]:
+            color = CARVING_COLOR if kind == CARVE else EMPTY_COLOR
+            for cell in cells:
+                pygame.draw.rect(self.surface, color, cell_rect(cell, layout))
+        self.drawn = visible_count
+
+
+def draw_generation(screen, generation_cache, maze, visible_count, layout):
+    """Draw the maze as it is being carved."""
+    generation_cache.update(maze, visible_count, layout)
+    screen.blit(generation_cache.surface, (0, 0))
 
 
 def draw_board(screen, maze, walls, explored_cache, explored, path, layout):
@@ -225,7 +269,9 @@ class PanelPen:
         self.y += height
 
 
-def draw_panel(screen, layout, algorithm_names, selected_index, search, fonts):
+def draw_panel(
+    screen, layout, algorithm_names, selected_index, search, fonts, generating
+):
     """Draw the side panel. `search` is the SearchState being shown."""
     panel_x = layout.maze_area_width
     panel_width = screen.get_width() - panel_x
@@ -245,7 +291,7 @@ def draw_panel(screen, layout, algorithm_names, selected_index, search, fonts):
 
     draw_header(pen)
     draw_algorithm_section(pen, algorithm_names[selected_index])
-    draw_status_section(pen, search)
+    draw_status_section(pen, search, generating)
     draw_statistics_section(pen, search)
     draw_controls_section(pen, algorithm_names)
 
@@ -274,8 +320,10 @@ def draw_algorithm_section(pen, algorithm_name):
     pen.gap()
 
 
-def search_status(search):
+def search_status(search, generating):
     """Status label and its color for the current search state."""
+    if generating:
+        return "Generating...", CARVING_COLOR
     if search.paused:
         return "Paused", PATH_COLOR
     if search.completed:
@@ -285,10 +333,10 @@ def search_status(search):
     return "Ready", TEXT_COLOR
 
 
-def draw_status_section(pen, search):
+def draw_status_section(pen, search, generating):
     pen.heading("STATUS")
 
-    status, color = search_status(search)
+    status, color = search_status(search, generating)
     pen.text(status, "normal", color, LINE_HEIGHT)
     pen.gap()
 

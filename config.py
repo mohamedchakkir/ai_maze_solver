@@ -13,6 +13,7 @@ GOAL_COLOR = (230, 50, 230)
 
 EXPLORED_COLOR = (40, 100, 255)
 PATH_COLOR = (255, 220, 0)
+CARVING_COLOR = (255, 140, 0)  # cells on the generator's stack
 
 # Panel colors
 PANEL_BG_COLOR = (12, 12, 12)

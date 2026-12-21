@@ -2,11 +2,14 @@ import pygame
 from algorithms import ALGORITHMS
 from config import ANIMATION_DELAY, COLS, EMPTY_COLOR, REPLAY_DURATION, ROWS
 from maze import Maze
+from generation_state import GenerationState
 from search_state import SearchState
 from visualization import (
     ExploredCache,
+    GenerationCache,
     compute_layout,
     draw_board,
+    draw_generation,
     draw_panel,
     load_fonts,
     render_walls,
@@ -38,6 +41,10 @@ def main():
     explored_cache = ExploredCache()  # resets itself on clear / new maze
     search = SearchState(ANIMATION_DELAY, REPLAY_DURATION)
 
+    generation = GenerationState(ANIMATION_DELAY, REPLAY_DURATION)
+    generation_cache = GenerationCache()
+    generation.start(maze.generation_steps, pygame.time.get_ticks())
+
     selected_index = 0  # position in ALGORITHMS; key 1 selects index 0
     algorithm_names = [name for name, _ in ALGORITHMS]
 
@@ -52,7 +59,7 @@ def main():
                 if event.key == pygame.K_ESCAPE:
                     running = False
 
-                elif event.key == pygame.K_SPACE and not search.searching:
+                elif event.key == pygame.K_SPACE and not search.searching and not generation.animating:
                     _, algorithm = ALGORITHMS[selected_index]
                     search.run(algorithm, maze, pygame.time.get_ticks())
 
@@ -66,6 +73,7 @@ def main():
                     maze = new_maze()
                     walls = render_walls(maze.grid, layout)
                     search.clear()
+                    generation.start(maze.generation_steps, pygame.time.get_ticks())
 
                 # Number keys 1..N select the matching entry in ALGORITHMS
                 elif pygame.K_1 <= event.key < pygame.K_1 + len(ALGORITHMS):
@@ -74,19 +82,33 @@ def main():
 
         # --- Update ---
         search.update(pygame.time.get_ticks())
+        generation.update(pygame.time.get_ticks())
 
         # --- Draw ---
         screen.fill(EMPTY_COLOR)  # clear last frame
-        draw_board(
+        if generation.animating:
+            draw_generation(
+                screen, generation_cache, maze, generation.animation_index, layout
+            )
+        else:
+            draw_board(
+                screen,
+                maze,
+                walls,
+                explored_cache,
+                search.visible_explored,
+                search.visible_path,
+                layout,
+            )
+        draw_panel(
             screen,
-            maze,
-            walls,
-            explored_cache,
-            search.visible_explored,
-            search.visible_path,
             layout,
+            algorithm_names,
+            selected_index,
+            search,
+            fonts,
+            generation.animating,
         )
-        draw_panel(screen, layout, algorithm_names, selected_index, search, fonts)
 
         pygame.display.flip()
         clock.tick(FPS)
