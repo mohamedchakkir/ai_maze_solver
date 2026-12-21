@@ -1,5 +1,5 @@
 import pygame
-from algorithms import ALGORITHMS
+from solvers import ALGORITHMS
 from config import ANIMATION_DELAY, COLS, EMPTY_COLOR, REPLAY_DURATION, ROWS
 from maze import Maze
 from generation_state import GenerationState

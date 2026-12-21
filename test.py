@@ -7,7 +7,9 @@ import itertools
 import random
 import unittest
 
-from algorithms import ALGORITHMS, bfs, get_neighbors, reconstruct_path
+from solvers import ALGORITHMS
+from solvers.bfs import bfs
+from solvers.common import get_neighbors, reconstruct_path
 from maze import PASSAGE, WALL, Maze
 
 SEEDS = range(20)
