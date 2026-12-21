@@ -26,7 +26,8 @@ from maze import CARVE, PASSAGE, WALL
 # =====================================================================
 
 Layout = namedtuple(
-    "Layout", ["cell_size", "offset_x", "offset_y", "maze_area_width", "screen_height"]
+    "Layout", ["cell_size", "offset_x", "offset_y",
+               "maze_area_width", "screen_height"]
 )
 
 
@@ -92,8 +93,9 @@ class ExploredCache:
             self.walls = walls
             self.drawn = 0
 
-        new_cells = explored[self.drawn :]
-        draw_cell_fills(self.surface, new_cells, EXPLORED_COLOR, layout, skip=skip)
+        new_cells = explored[self.drawn:]
+        draw_cell_fills(self.surface, new_cells,
+                        EXPLORED_COLOR, layout, skip=skip)
         self.drawn = len(explored)
 
 
@@ -127,7 +129,7 @@ class GenerationCache:
             self.steps = steps
             self.drawn = 0
 
-        for kind, cells in steps[self.drawn : visible_count]:
+        for kind, cells in steps[self.drawn: visible_count]:
             color = CARVING_COLOR if kind == CARVE else EMPTY_COLOR
             for cell in cells:
                 pygame.draw.rect(self.surface, color, cell_rect(cell, layout))
@@ -168,13 +170,15 @@ def draw_walls(screen, grid, layout):
             rect = cell_rect((row, col), layout)
 
             sides = [
-                (row == 0 or grid[row - 1][col] == WALL, rect.topleft, rect.topright),
+                (row == 0 or grid[row - 1][col] ==
+                 WALL, rect.topleft, rect.topright),
                 (
                     row == rows - 1 or grid[row + 1][col] == WALL,
                     rect.bottomleft,
                     rect.bottomright,
                 ),
-                (col == 0 or grid[row][col - 1] == WALL, rect.topleft, rect.bottomleft),
+                (col == 0 or grid[row][col - 1] ==
+                 WALL, rect.topleft, rect.bottomleft),
                 (
                     col == cols - 1 or grid[row][col + 1] == WALL,
                     rect.topright,
@@ -270,7 +274,7 @@ class PanelPen:
 
 
 def draw_panel(
-    screen, layout, algorithm_names, selected_index, search, fonts, generating
+    screen, layout, algorithm_names, generator_name, selected_index, search, fonts, generating
 ):
     """Draw the side panel. `search` is the SearchState being shown."""
     panel_x = layout.maze_area_width
@@ -278,8 +282,10 @@ def draw_panel(
     screen_height = screen.get_height()
 
     # Background and separator line
-    pygame.draw.rect(screen, PANEL_BG_COLOR, (panel_x, 0, panel_width, screen_height))
-    pygame.draw.line(screen, ACCENT_COLOR, (panel_x, 0), (panel_x, screen_height), 2)
+    pygame.draw.rect(screen, PANEL_BG_COLOR,
+                     (panel_x, 0, panel_width, screen_height))
+    pygame.draw.line(screen, ACCENT_COLOR, (panel_x, 0),
+                     (panel_x, screen_height), 2)
 
     pen = PanelPen(
         screen,
@@ -291,6 +297,7 @@ def draw_panel(
 
     draw_header(pen)
     draw_algorithm_section(pen, algorithm_names[selected_index])
+    draw_generator_section(pen, generator_name)
     draw_status_section(pen, search, generating)
     draw_statistics_section(pen, search)
     draw_controls_section(pen, algorithm_names)
@@ -320,6 +327,12 @@ def draw_algorithm_section(pen, algorithm_name):
     pen.gap()
 
 
+def draw_generator_section(pen, generator_name):
+    pen.heading("GENERATOR")
+    pen.text(generator_name, "normal", TEXT_COLOR, LINE_HEIGHT)
+    pen.gap()
+
+
 def search_status(search, generating):
     """Status label and its color for the current search state."""
     if generating:
@@ -345,7 +358,8 @@ def draw_statistics_section(pen, search):
     pen.heading("STATISTICS")
 
     pen.text("Explored", "normal", MUTED_TEXT_COLOR, LINE_HEIGHT)
-    pen.text(len(search.visible_explored), "title", EXPLORED_COLOR, VALUE_HEIGHT)
+    pen.text(len(search.visible_explored),
+             "title", EXPLORED_COLOR, VALUE_HEIGHT)
 
     pen.text("Path length (moves)", "normal", MUTED_TEXT_COLOR, LINE_HEIGHT)
     pen.text(search.path_moves, "title", PATH_COLOR, VALUE_HEIGHT)
@@ -374,13 +388,15 @@ def draw_controls_section(pen, algorithm_names):
         ("Run", "SPACE"),
         ("Pause", "P"),
         ("Clear", "C"),
+        ("Generator", "G"),
         ("New maze", "R"),
         ("Exit", "ESC"),
     ]
 
     # Two columns, filled top to bottom: the left column fills up first
     rows = math.ceil(len(controls) / CONTROL_COLUMNS)
-    column_width = (pen.right - pen.left - CONTROL_COLUMN_GAP) // CONTROL_COLUMNS
+    column_width = (pen.right - pen.left -
+                    CONTROL_COLUMN_GAP) // CONTROL_COLUMNS
     top = pen.y
 
     for index, (label, key) in enumerate(controls):

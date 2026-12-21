@@ -20,9 +20,9 @@ SCREEN_SIZE = (1280, 720)
 FPS = 60
 
 
-def new_maze():
+def new_maze(generator_index):
     maze = Maze(ROWS, COLS)
-    maze.generate(GENERATORS[0][1])  # Use the first generator in the list
+    maze.generate(GENERATORS[generator_index][1])  # Use the selected generator
     return maze
 
 
@@ -37,7 +37,10 @@ def main():
 
     clock = pygame.time.Clock()
 
-    maze = new_maze()
+    generator_index = 0  # position in GENERATORS;
+    generator_names = [name for name, _ in GENERATORS]
+
+    maze = new_maze(generator_index)  # initial maze
     # walls never change during a search
     walls = render_walls(maze.grid, layout)
     explored_cache = ExploredCache()  # resets itself on clear / new maze
@@ -71,17 +74,21 @@ def main():
                 elif event.key == pygame.K_c:
                     search.clear()
 
-                elif event.key == pygame.K_r:
-                    maze = new_maze()
-                    walls = render_walls(maze.grid, layout)
-                    search.clear()
-                    generation.start(maze.generation_steps,
-                                     pygame.time.get_ticks())
-
                 # Number keys 1..N select the matching entry in ALGORITHMS
                 elif pygame.K_1 <= event.key < pygame.K_1 + len(ALGORITHMS):
                     selected_index = event.key - pygame.K_1
                     search.clear()
+
+                elif event.key in (pygame.K_r, pygame.K_g):
+                    if event.key == pygame.K_g:
+                        generator_index = (
+                            generator_index + 1) % len(GENERATORS)
+                        maze = new_maze(generator_index)
+                    maze = new_maze(generator_index)
+                    walls = render_walls(maze.grid, layout)
+                    search.clear()
+                    generation.start(maze.generation_steps,
+                                     pygame.time.get_ticks())
 
         # --- Update ---
         search.update(pygame.time.get_ticks())
@@ -107,6 +114,7 @@ def main():
             screen,
             layout,
             algorithm_names,
+            generator_names[generator_index],
             selected_index,
             search,
             fonts,
