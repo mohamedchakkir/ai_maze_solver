@@ -11,6 +11,7 @@ from solvers import ALGORITHMS
 from solvers.bfs import bfs
 from solvers.common import get_neighbors, reconstruct_path
 from maze import PASSAGE, WALL, Maze
+from generators.recursive_backtracker import recursive_backtracker
 
 SEEDS = range(20)
 
@@ -18,14 +19,15 @@ SEEDS = range(20)
 def maze_from_rows(*rows):
     """Build a Maze from strings: '#' = wall, '.' = passage. Start/goal = corners."""
     maze = Maze(len(rows), len(rows[0]))
-    maze.grid = [[WALL if ch == "#" else PASSAGE for ch in row] for row in rows]
+    maze.grid = [[WALL if ch == "#" else PASSAGE for ch in row]
+                 for row in rows]
     return maze
 
 
 def generated_maze(seed, size=21):
     random.seed(seed)
     maze = Maze(size, size)
-    maze.generate()
+    maze.generate(recursive_backtracker)
     return maze
 
 
@@ -39,7 +41,8 @@ class AlgorithmTests(unittest.TestCase):
                 maze.grid[row][col], PASSAGE, f"path goes through wall {(row, col)}"
             )
         for (r1, c1), (r2, c2) in itertools.pairwise(path):
-            self.assertEqual(abs(r1 - r2) + abs(c1 - c2), 1, "path jumps between cells")
+            self.assertEqual(abs(r1 - r2) + abs(c1 - c2),
+                             1, "path jumps between cells")
 
     def test_every_algorithm_finds_a_valid_path(self):
         for name, algorithm in ALGORITHMS:
@@ -85,7 +88,8 @@ class AlgorithmTests(unittest.TestCase):
             "...",
         )
         self.assertEqual(sorted(get_neighbors(maze, (0, 0))), [(1, 0)])
-        self.assertEqual(sorted(get_neighbors(maze, (1, 1))), [(1, 0), (1, 2), (2, 1)])
+        self.assertEqual(sorted(get_neighbors(maze, (1, 1))),
+                         [(1, 0), (1, 2), (2, 1)])
 
     def test_reconstruct_path(self):
         parent = {(0, 1): (0, 0), (0, 2): (0, 1)}

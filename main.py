@@ -1,5 +1,6 @@
 import pygame
 from solvers import ALGORITHMS
+from generators import GENERATORS
 from config import ANIMATION_DELAY, COLS, EMPTY_COLOR, REPLAY_DURATION, ROWS
 from maze import Maze
 from generation_state import GenerationState
@@ -21,7 +22,7 @@ FPS = 60
 
 def new_maze():
     maze = Maze(ROWS, COLS)
-    maze.generate()
+    maze.generate(GENERATORS[0][1])  # Use the first generator in the list
     return maze
 
 
@@ -37,7 +38,8 @@ def main():
     clock = pygame.time.Clock()
 
     maze = new_maze()
-    walls = render_walls(maze.grid, layout)  # walls never change during a search
+    # walls never change during a search
+    walls = render_walls(maze.grid, layout)
     explored_cache = ExploredCache()  # resets itself on clear / new maze
     search = SearchState(ANIMATION_DELAY, REPLAY_DURATION)
 
@@ -73,7 +75,8 @@ def main():
                     maze = new_maze()
                     walls = render_walls(maze.grid, layout)
                     search.clear()
-                    generation.start(maze.generation_steps, pygame.time.get_ticks())
+                    generation.start(maze.generation_steps,
+                                     pygame.time.get_ticks())
 
                 # Number keys 1..N select the matching entry in ALGORITHMS
                 elif pygame.K_1 <= event.key < pygame.K_1 + len(ALGORITHMS):
