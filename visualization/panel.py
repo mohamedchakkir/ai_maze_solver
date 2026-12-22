@@ -1,5 +1,3 @@
-import math
-
 import pygame
 
 from config import (
@@ -10,38 +8,44 @@ from config import (
     PANEL_BG_COLOR,
     PANEL_BOX_COLOR,
     PATH_COLOR,
+    START_COLOR,
     TEXT_COLOR,
 )
 
 
-PANEL_PADDING = 25
-PANEL_TOP = 30
-SECTION_GAP = 15  # space after a section, before the next heading
-HEADING_HEIGHT = 30
-LINE_HEIGHT = 25  # one line of "normal" text
-VALUE_HEIGHT = 45  # one big ("title" font) number
-CONTROL_ROW_HEIGHT = 30
-CONTROL_COLUMNS = 2
-CONTROL_COLUMN_GAP = 20  # space between the two control columns
-ALGORITHM_BOX_HEIGHT = 55
+PANEL_PADDING = 24
+PANEL_TOP = 22
+SECTION_GAP = 8  # space above and below a divider
+HEADING_HEIGHT = 24
+LINE_HEIGHT = 22  # one line of "normal" text
+VALUE_HEIGHT = 36  # one big ("value" font) number
+ROW_HEIGHT = 24  # one row of the table and of the controls
+BUTTON_COLUMNS = 3
+BUTTON_HEIGHT = 32
+BUTTON_GAP = 6
+BAR_HEIGHT = 8
+TABLE_PATH_WIDTH = 80  # space the "path" column takes on the right
+KEY_GAP = 10  # space between a control's key and its description
+CONTROL_COLUMN_WIDTH = 130
 
 
 def load_fonts():
     """Fonts used by the panel, keyed by role."""
 
     return {
-        "title": pygame.font.SysFont("consolas", 30, bold=True),
-        "heading": pygame.font.SysFont("consolas", 18, bold=True),
-        "normal": pygame.font.SysFont("consolas", 17),
-        "small": pygame.font.SysFont("consolas", 15),
+        "title": pygame.font.SysFont("consolas", 28, bold=True),
+        "value": pygame.font.SysFont("consolas", 30, bold=True),
+        "heading": pygame.font.SysFont("consolas", 14, bold=True),
+        "normal": pygame.font.SysFont("consolas", 16),
+        "small": pygame.font.SysFont("consolas", 14),
     }
 
 
 class PanelPen:
     """Writes panel rows top to bottom, keeping track of the current y position.
 
-    Each method draws at the current y and then moves y down, so a section
-    only says *what* to draw and how tall it is, never absolute coordinates.
+    Each method draws at the current y. Methods that take a `height` then move
+    y down, so a section never needs absolute y coordinates.
     """
 
     def __init__(self, screen, fonts, left, right, top):
@@ -51,28 +55,32 @@ class PanelPen:
         self.right = right  # x where right-aligned text ends
         self.y = top
 
-    def text(self, text, font, color, height, indent=0):
-        """Write one line and move down by height."""
+    def write(self, text, font, color, x):
+        """Write at x on the current line, without moving down."""
+        self.screen.blit(self.fonts[font].render(
+            str(text), True, color), (x, self.y))
 
+    def write_right(self, text, font, color, right):
+        """Write ending at `right` on the current line, without moving down."""
         surface = self.fonts[font].render(str(text), True, color)
-        self.screen.blit(surface, (self.left + indent, self.y))
+        self.screen.blit(surface, surface.get_rect(topright=(right, self.y)))
+
+    def text(self, text, font, color, height):
+        """Write one line and move down by height."""
+        self.write(text, font, color, self.left)
         self.y += height
 
-    def label_value(self, label, value, font, label_color, value_color, height):
-        """Label on the left, value right-aligned on the same line."""
-        label_surface = self.fonts[font].render(str(label), True, label_color)
-        self.screen.blit(label_surface, (self.left, self.y))
-
-        value_surface = self.fonts[font].render(str(value), True, value_color)
-        value_rect = value_surface.get_rect(topright=(self.right, self.y))
-        self.screen.blit(value_surface, value_rect)
-
-        self.y += height
-
-    def heading(self, text):
-        """Write a section heading."""
-
+    def heading(self, text, hint=""):
+        """Section heading, with an optional key hint on the right."""
+        self.write_right(hint, "small", MUTED_TEXT_COLOR, self.right)
         self.text(text, "heading", MUTED_TEXT_COLOR, HEADING_HEIGHT)
+
+    def divider(self):
+        """Horizontal line between two sections."""
+        self.y += SECTION_GAP
+        pygame.draw.line(self.screen, PANEL_BOX_COLOR,
+                         (self.left, self.y), (self.right, self.y), 2)
+        self.y += SECTION_GAP + 4
 
     def gap(self, height=SECTION_GAP):
         """Leave vertical space."""
@@ -80,18 +88,15 @@ class PanelPen:
 
 
 def draw_panel(
-    screen, layout, algorithm_names, generator_name, selected_index, search, fonts, generating
+    screen, layout, algorithm_names, generator_name, selected_index, search,
+    generation, results, fonts
 ):
-    """Draw the side panel. `search` is the SearchState being shown."""
+    """Draw the side panel. `results` maps a solver name to (explored, path moves)."""
     panel_x = layout.maze_area_width
     panel_width = screen.get_width() - panel_x
-    screen_height = screen.get_height()
 
-    # Background and separator line
     pygame.draw.rect(screen, PANEL_BG_COLOR,
-                     (panel_x, 0, panel_width, screen_height))
-    pygame.draw.line(screen, ACCENT_COLOR, (panel_x, 0),
-                     (panel_x, screen_height), 2)
+                     (panel_x, 0, panel_width, screen.get_height()))
 
     pen = PanelPen(
         screen,
@@ -102,122 +107,143 @@ def draw_panel(
     )
 
     draw_header(pen)
-    draw_algorithm_section(pen, algorithm_names[selected_index])
+    draw_solver_section(pen, algorithm_names, selected_index)
     draw_generator_section(pen, generator_name)
-    draw_status_section(pen, search, generating)
+    draw_status_section(pen, search, generation)
     draw_statistics_section(pen, search)
-    draw_controls_section(pen, algorithm_names)
+    draw_results_section(pen, algorithm_names, selected_index, results)
+    draw_controls_section(pen)
 
 
 def draw_header(pen):
-    pen.text("AI MAZE", "title", ACCENT_COLOR, 35)
-    pen.text("SEARCH VISUALIZER", "small", MUTED_TEXT_COLOR, LINE_HEIGHT)
-    pen.gap()
+    pen.text("AI MAZE", "title", ACCENT_COLOR, 30)
+    pen.divider()
 
 
-def draw_algorithm_section(pen, algorithm_name):
-    pen.heading("ALGORITHM")
+def draw_solver_section(pen, algorithm_names, selected_index):
+    pen.heading("SOLVER", f"keys 1-{len(algorithm_names)}")
 
-    box = (pen.left, pen.y, pen.right - pen.left, ALGORITHM_BOX_HEIGHT)
-    pygame.draw.rect(pen.screen, PANEL_BOX_COLOR, box, border_radius=8)
+    total_gap = BUTTON_GAP * (BUTTON_COLUMNS - 1)
+    width = (pen.right - pen.left - total_gap) // BUTTON_COLUMNS
 
-    # Name sits inside the box, 10px from its top; together they span the box height
-    pen.gap(10)
-    pen.text(
-        algorithm_name.upper(),
-        "title",
-        ACCENT_COLOR,
-        ALGORITHM_BOX_HEIGHT - 10,
-        indent=15,
-    )
-    pen.gap()
+    for index, name in enumerate(algorithm_names):
+        row, column = divmod(index, BUTTON_COLUMNS)
+        button = pygame.Rect(
+            pen.left + column * (width + BUTTON_GAP),
+            pen.y + row * (BUTTON_HEIGHT + BUTTON_GAP),
+            width,
+            BUTTON_HEIGHT,
+        )
+        selected = index == selected_index
+        fill = ACCENT_COLOR if selected else PANEL_BOX_COLOR
+        color = PANEL_BG_COLOR if selected else TEXT_COLOR
+
+        pygame.draw.rect(pen.screen, fill, button, border_radius=6)
+        label = pen.fonts["small"].render(name, True, color)
+        pen.screen.blit(label, label.get_rect(center=button.center))
+
+    rows = (len(algorithm_names) + BUTTON_COLUMNS - 1) // BUTTON_COLUMNS
+    pen.gap(rows * (BUTTON_HEIGHT + BUTTON_GAP) + SECTION_GAP)
 
 
 def draw_generator_section(pen, generator_name):
-    pen.heading("GENERATOR")
+    pen.heading("GENERATOR", "G")
     pen.text(generator_name, "normal", TEXT_COLOR, LINE_HEIGHT)
-    pen.gap()
+    pen.divider()
 
 
-def search_status(search, generating):
-    """Status label and its color for the current search state."""
-    if generating:
-        return "Generating...", CARVING_COLOR
-    if search.paused:
-        return "Paused", PATH_COLOR
+def get_status(search, generation):
+    """Label, color and progress (0 to 1) of whatever is playing now."""
+    if generation.animating:
+        progress = generation.animation_index / len(generation.steps)
+        return "Generating", CARVING_COLOR, progress
+    if not search.searching:
+        return "Ready", TEXT_COLOR, 0
     if search.completed:
-        return "Completed", ACCENT_COLOR
-    if search.searching:
-        return "Searching...", EXPLORED_COLOR
-    return "Ready", TEXT_COLOR
+        return "Completed", START_COLOR, 1
+
+    progress = search.animation_index / len(search.explored)
+    if search.paused:
+        return "Paused", PATH_COLOR, progress
+    return "Searching", ACCENT_COLOR, progress
 
 
-def draw_status_section(pen, search, generating):
-    pen.heading("STATUS")
+def draw_status_section(pen, search, generation):
+    status, color, progress = get_status(search, generation)
 
-    status, color = search_status(search, generating)
-    pen.text(status, "normal", color, LINE_HEIGHT)
-    pen.gap()
+    pygame.draw.circle(pen.screen, color, (pen.left + 6, pen.y + 8), 5)
+    pen.write(status, "normal", color, pen.left + 20)
+    pen.write_right(f"{int(progress * 100)}%", "small",
+                    MUTED_TEXT_COLOR, pen.right)
+    pen.gap(LINE_HEIGHT)
+
+    bar = pygame.Rect(pen.left, pen.y, pen.right - pen.left, BAR_HEIGHT)
+    pygame.draw.rect(pen.screen, PANEL_BOX_COLOR, bar, border_radius=4)
+    if progress > 0:
+        bar.width = max(BAR_HEIGHT, int(bar.width * progress))
+        pygame.draw.rect(pen.screen, color, bar, border_radius=4)
+    pen.gap(BAR_HEIGHT + 12)
 
 
 def draw_statistics_section(pen, search):
-    pen.heading("STATISTICS")
+    middle = (pen.left + pen.right) // 2
+    path = search.path_moves if search.completed else "-"
 
-    pen.text("Explored", "normal", MUTED_TEXT_COLOR, LINE_HEIGHT)
-    pen.text(len(search.visible_explored),
-             "title", EXPLORED_COLOR, VALUE_HEIGHT)
+    pen.write("Explored", "small", MUTED_TEXT_COLOR, pen.left)
+    pen.write("Path (moves)", "small", MUTED_TEXT_COLOR, middle)
+    pen.gap(LINE_HEIGHT - 4)
 
-    pen.text("Path length (moves)", "normal", MUTED_TEXT_COLOR, LINE_HEIGHT)
-    pen.text(search.path_moves, "title", PATH_COLOR, VALUE_HEIGHT)
+    pen.write(len(search.visible_explored), "value", EXPLORED_COLOR, pen.left)
+    pen.write(path, "value", PATH_COLOR, middle)
+    pen.gap(VALUE_HEIGHT)
 
-    pen.label_value(
-        "Time",
-        f"{search.shown_time_ms:.3f} ms",
-        "normal",
-        MUTED_TEXT_COLOR,
-        TEXT_COLOR,
-        LINE_HEIGHT,
-    )
-    pen.gap()
+    pen.write("Time", "small", MUTED_TEXT_COLOR, pen.left)
+    pen.write_right(f"{search.shown_time_ms:.3f} ms",
+                    "small", TEXT_COLOR, pen.right)
+    pen.gap(LINE_HEIGHT - 6)
+    pen.divider()
 
 
-def draw_controls_section(pen, algorithm_names):
-    pen.heading("CONTROLS")
+def draw_results_section(pen, algorithm_names, selected_index, results):
+    explored_right = pen.right - TABLE_PATH_WIDTH
 
-    # Algorithm keys come from the registry: first name -> "1", second -> "2", ...
-    algorithm_controls = [
-        (name, str(number)) for number, name in enumerate(algorithm_names, start=1)
+    pen.heading("THIS MAZE")
+    pen.write_right("explored", "small", MUTED_TEXT_COLOR, explored_right)
+    pen.write_right("path", "small", MUTED_TEXT_COLOR, pen.right)
+    pen.gap(LINE_HEIGHT)
+
+    for index, name in enumerate(algorithm_names):
+        if index == selected_index:
+            highlight = (pen.left - 6, pen.y - 4,
+                         pen.right - pen.left + 12, ROW_HEIGHT)
+            pygame.draw.rect(pen.screen, PANEL_BOX_COLOR, highlight,
+                             border_radius=4)
+
+        explored, path = results.get(name, ("-", "-"))
+        pen.write(name, "small", TEXT_COLOR, pen.left)
+        pen.write_right(explored, "small", TEXT_COLOR, explored_right)
+        pen.write_right(path, "small", TEXT_COLOR, pen.right)
+        pen.gap(ROW_HEIGHT)
+
+    pen.divider()
+
+
+def draw_controls_section(pen):
+    columns = [
+        [("SPACE", "play"), ("ESC", "exit")],
+        [("C", "clear"),   ("R", "new maze"), ("G", "generator")]
     ]
-
-    controls = [
-        *algorithm_controls,
-        ("Play", "SPACE"),
-        ("Clear", "C"),
-        ("Generator", "G"),
-        ("New maze", "R"),
-        ("Exit", "ESC"),
-    ]
-
-    # Two columns, filled top to bottom: the left column fills up first
-    rows = math.ceil(len(controls) / CONTROL_COLUMNS)
-    column_width = (pen.right - pen.left -
-                    CONTROL_COLUMN_GAP) // CONTROL_COLUMNS
     top = pen.y
+    left = pen.left
 
-    for index, (label, key) in enumerate(controls):
-        column, row = divmod(index, rows)
-        left = pen.left + column * (column_width + CONTROL_COLUMN_GAP)
+    for controls in columns:
+        key_width = max(pen.fonts["small"].size(key)[0] for key, _ in controls)
+        pen.y = top
 
-        # A small pen per cell, so label_value aligns within the column
-        cell_pen = PanelPen(
-            pen.screen,
-            pen.fonts,
-            left=left,
-            right=left + column_width,
-            top=top + row * CONTROL_ROW_HEIGHT,
-        )
-        cell_pen.label_value(
-            label, key, "small", TEXT_COLOR, ACCENT_COLOR, CONTROL_ROW_HEIGHT
-        )
+        for key, label in controls:
+            pen.write(key, "small", ACCENT_COLOR, left)
+            pen.write(label, "small", MUTED_TEXT_COLOR,
+                      left + key_width + KEY_GAP)
+            pen.gap(ROW_HEIGHT)
 
-    pen.y = top + rows * CONTROL_ROW_HEIGHT
+        left += CONTROL_COLUMN_WIDTH

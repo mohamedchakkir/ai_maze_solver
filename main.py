@@ -58,6 +58,7 @@ def main():
 
     selected_index = 0  # position in ALGORITHMS; key 1 selects index 0
     algorithm_names = [name for name, _ in ALGORITHMS]
+    results = {}
 
     running = True
     while running:
@@ -92,12 +93,16 @@ def main():
                     maze = new_maze(generator_index)
                     walls = render_walls(maze.grid, layout)
                     search.clear()
+                    results.clear()
                     generation.start(maze.generation_steps,
                                      pygame.time.get_ticks())
 
         # --- Update ---
         search.update(pygame.time.get_ticks())
         generation.update(pygame.time.get_ticks())
+        if search.completed:
+            name = algorithm_names[selected_index]
+            results[name] = (len(search.explored), search.path_moves)
 
         # --- Draw ---
         screen.fill(EMPTY_COLOR)  # clear last frame
@@ -122,8 +127,9 @@ def main():
             generator_names[generator_index],
             selected_index,
             search,
+            generation,
+            results,
             fonts,
-            generation.animating,
         )
 
         pygame.display.flip()
