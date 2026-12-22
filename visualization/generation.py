@@ -19,6 +19,8 @@ class GenerationCache:
         self.drawn = 0  # how many steps are already on the surface
 
     def update(self, maze, visible_count, layout):
+        """Paint the generation steps revealed since the last frame."""
+
         steps = maze.generation_steps
         if steps is not self.steps or visible_count < self.drawn:
             self.surface = pygame.Surface(

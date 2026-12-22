@@ -7,6 +7,7 @@ DIRECTIONS = [
     (0, 1),  # Right
 ]
 
+
 def get_neighbors(maze, cell):
     """Return the open cells next to `cell` (inside the grid, not a wall)."""
     row, col = cell
@@ -44,6 +45,8 @@ def reconstruct_path(parent, start, goal):
 
 
 def manhattan_distance(current, goal):
+    """Grid distance between two cells, ignoring walls."""
+
     row_distance = abs(current[0] - goal[0])
     col_distance = abs(current[1] - goal[1])
 

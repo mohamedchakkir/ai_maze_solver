@@ -1,5 +1,5 @@
 def get_unvisited_neighbors(maze, current, visited):
-    """Get unvisited neighbors of the current cell in the maze."""
+    """Cells two steps from current, inside the grid and not in visited."""
 
     neighbors = []
     row, col = current

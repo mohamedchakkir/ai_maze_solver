@@ -27,6 +27,8 @@ ALGORITHM_BOX_HEIGHT = 55
 
 
 def load_fonts():
+    """Fonts used by the panel, keyed by role."""
+
     return {
         "title": pygame.font.SysFont("consolas", 30, bold=True),
         "heading": pygame.font.SysFont("consolas", 18, bold=True),
@@ -50,6 +52,8 @@ class PanelPen:
         self.y = top
 
     def text(self, text, font, color, height, indent=0):
+        """Write one line and move down by height."""
+
         surface = self.fonts[font].render(str(text), True, color)
         self.screen.blit(surface, (self.left + indent, self.y))
         self.y += height
@@ -66,9 +70,12 @@ class PanelPen:
         self.y += height
 
     def heading(self, text):
+        """Write a section heading."""
+
         self.text(text, "heading", MUTED_TEXT_COLOR, HEADING_HEIGHT)
 
     def gap(self, height=SECTION_GAP):
+        """Leave vertical space."""
         self.y += height
 
 

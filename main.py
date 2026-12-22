@@ -22,6 +22,8 @@ FPS = 60
 
 
 def new_maze(generator_index):
+    """Build a maze with the generator at generator_index."""
+
     maze = Maze(ROWS, COLS)
     maze.generate(GENERATORS[generator_index][1])  # Use the selected generator
     braid(maze, BRAID_RATIO)
@@ -29,6 +31,8 @@ def new_maze(generator_index):
 
 
 def main():
+    """Run the window: handle input, update the replays and draw each frame."""
+
     pygame.init()
     fonts = load_fonts()
 

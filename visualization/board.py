@@ -31,6 +31,8 @@ class ExploredCache:
         self.drawn = 0  # how many explored cells are already on the surface
 
     def update(self, walls, explored, layout, skip):
+        """Paint the newly explored cells, starting over if the walls or run changed."""
+
         if walls is not self.walls or len(explored) < self.drawn:
             self.surface = walls.copy()
             self.walls = walls
@@ -42,17 +44,19 @@ class ExploredCache:
         self.drawn = len(explored)
 
 
-def draw_board(screen, maze, walls, explored_cache, explored, path, layout):
+def draw_board(surface, maze, walls, explored_cache, explored, path, layout):
     """Draw the cached walls and explored cells, then the path and markers."""
+
     endpoints = {maze.start, maze.goal}  # keep the markers visible on top
 
     explored_cache.update(walls, explored, layout, skip=endpoints)
-    screen.blit(explored_cache.surface, (0, 0))
+    surface.blit(explored_cache.surface, (0, 0))
 
-    draw_cell_fills(screen, path, PATH_COLOR, layout, skip=endpoints)
+    draw_cell_fills(surface, path, PATH_COLOR, layout,
+                    skip=endpoints)
 
-    draw_marker(screen, maze.start, START_COLOR, layout)
-    draw_marker(screen, maze.goal, GOAL_COLOR, layout)
+    draw_marker(surface, maze.start, START_COLOR, layout)
+    draw_marker(surface, maze.goal, GOAL_COLOR, layout)
 
 
 def draw_walls(surface, grid, layout):
@@ -73,9 +77,10 @@ def draw_cell_fills(surface, cells, color, layout, skip=()):
             pygame.draw.rect(surface, color, cell_rect(cell, layout))
 
 
-def draw_marker(screen, cell, color, layout):
+def draw_marker(surface, cell, color, layout):
     """Draw a circle in the center of `cell`."""
+
     rect = cell_rect(cell, layout)
     radius = max(4, layout.cell_size * 2 // 3)
 
-    pygame.draw.circle(screen, color, rect.center, radius)
+    pygame.draw.circle(surface, color, rect.center, radius)

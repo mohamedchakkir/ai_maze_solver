@@ -8,6 +8,8 @@ BACKTRACK = "backtrack"
 
 
 class Maze:
+    """Grid of walls and passages, with a start, a goal and the generation history."""
+
     def __init__(self, rows, cols):
         self.rows = rows
         self.cols = cols
@@ -23,16 +25,18 @@ class Maze:
         return [[WALL] * self.cols for _ in range(self.rows)]
 
     def connect_endpoints(self):
-        # Connect the start to the maze
+        """Join the corner start and goal cells to the carved maze."""
+
         start_row, start_col = self.start
         self.grid[start_row][start_col] = PASSAGE
         self.grid[start_row][start_col + 1] = PASSAGE
 
-        # Connect the goal to the maze
         goal_row, goal_col = self.goal
         self.grid[goal_row][goal_col] = PASSAGE
         self.grid[goal_row][goal_col - 1] = PASSAGE
 
     def generate(self, generator):
+        """Carve the maze with generator, then open the start and goal."""
+
         generator(self)
         self.connect_endpoints()
