@@ -64,12 +64,12 @@ def main():
                 if event.key == pygame.K_ESCAPE:
                     running = False
 
-                elif event.key == pygame.K_SPACE and not search.searching and not generation.animating:
-                    _, algorithm = ALGORITHMS[selected_index]
-                    search.run(algorithm, maze, pygame.time.get_ticks())
-
-                elif event.key == pygame.K_p:
-                    search.toggle_pause(pygame.time.get_ticks())
+                elif event.key == pygame.K_SPACE and not generation.animating:
+                    if search.animating:
+                        search.toggle_pause(pygame.time.get_ticks())
+                    else:
+                        _, algorithm = ALGORITHMS[selected_index]
+                        search.run(algorithm, maze, pygame.time.get_ticks())
 
                 elif event.key == pygame.K_c:
                     search.clear()

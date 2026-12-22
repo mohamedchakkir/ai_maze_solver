@@ -184,8 +184,7 @@ def draw_controls_section(pen, algorithm_names):
 
     controls = [
         *algorithm_controls,
-        ("Run", "SPACE"),
-        ("Pause", "P"),
+        ("Play", "SPACE"),
         ("Clear", "C"),
         ("Generator", "G"),
         ("New maze", "R"),
