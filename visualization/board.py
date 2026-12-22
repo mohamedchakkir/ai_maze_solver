@@ -76,6 +76,6 @@ def draw_cell_fills(surface, cells, color, layout, skip=()):
 def draw_marker(screen, cell, color, layout):
     """Draw a circle in the center of `cell`."""
     rect = cell_rect(cell, layout)
-    radius = max(1, layout.cell_size // 3)
+    radius = max(4, layout.cell_size * 2 // 3)
 
     pygame.draw.circle(screen, color, rect.center, radius)
