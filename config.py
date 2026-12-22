@@ -24,3 +24,5 @@ MUTED_TEXT_COLOR = (132, 140, 158)
 ANIMATION_DELAY = 30  # slowest replay speed: ms per explored cell
 # target ms for a whole replay (bigger mazes go faster)
 REPLAY_DURATION = 10000
+
+BRAID_RATIO = 0.5  # share of dead ends opened into loops

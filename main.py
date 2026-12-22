@@ -1,7 +1,8 @@
 import pygame
 from solvers import ALGORITHMS
 from generators import GENERATORS
-from config import ANIMATION_DELAY, COLS, EMPTY_COLOR, REPLAY_DURATION, ROWS
+from config import ANIMATION_DELAY, COLS, EMPTY_COLOR, REPLAY_DURATION, ROWS, BRAID_RATIO
+from generators.braid import braid
 from maze import Maze
 from generation_state import GenerationState
 from search_state import SearchState
@@ -23,6 +24,7 @@ FPS = 60
 def new_maze(generator_index):
     maze = Maze(ROWS, COLS)
     maze.generate(GENERATORS[generator_index][1])  # Use the selected generator
+    braid(maze, BRAID_RATIO)
     return maze
 
 
