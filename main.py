@@ -83,7 +83,6 @@ def main():
                     if event.key == pygame.K_g:
                         generator_index = (
                             generator_index + 1) % len(GENERATORS)
-                        maze = new_maze(generator_index)
                     maze = new_maze(generator_index)
                     walls = render_walls(maze.grid, layout)
                     search.clear()
