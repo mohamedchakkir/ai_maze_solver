@@ -1,6 +1,6 @@
 import pygame
 
-from maze import PASSAGE, WALL
+from maze import WALL
 from config import EMPTY_COLOR, EXPLORED_COLOR, PATH_COLOR, START_COLOR, GOAL_COLOR, WALL_COLOR
 from .layout import cell_rect
 
@@ -55,52 +55,22 @@ def draw_board(screen, maze, walls, explored_cache, explored, path, layout):
     draw_marker(screen, maze.goal, GOAL_COLOR, layout)
 
 
-def draw_walls(screen, grid, layout):
-    """For every passage cell, draw a line on each side that borders a wall or the edge."""
-    rows = len(grid)
-    cols = len(grid[0])
+def draw_walls(surface, grid, layout):
+    """Fill every wall cell of `grid` with solid square"""
 
-    wall_tickness = max(1, layout.cell_size // 12)
-
-    for row in range(rows):
-        for col in range(cols):
-            if grid[row][col] != PASSAGE:
-                continue
-
-            rect = cell_rect((row, col), layout)
-
-            sides = [
-                (row == 0 or grid[row - 1][col] ==
-                 WALL, rect.topleft, rect.topright),
-                (
-                    row == rows - 1 or grid[row + 1][col] == WALL,
-                    rect.bottomleft,
-                    rect.bottomright,
-                ),
-                (col == 0 or grid[row][col - 1] ==
-                 WALL, rect.topleft, rect.bottomleft),
-                (
-                    col == cols - 1 or grid[row][col + 1] == WALL,
-                    rect.topright,
-                    rect.bottomright,
-                ),
-            ]
-
-            for is_wall, line_start, line_end in sides:
-                if is_wall:
-                    pygame.draw.line(
-                        screen, WALL_COLOR, line_start, line_end, wall_tickness
-                    )
+    for row, cells in enumerate(grid):
+        for col, value in enumerate(cells):
+            if value == WALL:
+                pygame.draw.rect(surface, WALL_COLOR,
+                                 cell_rect((row, col), layout))
 
 
-def draw_cell_fills(screen, cells, color, layout, skip=()):
-    """Fill each cell in `cells` with a slightly inset square, except those in `skip`."""
-
-    inset = min(3, (layout.cell_size - 1) // 4)
+def draw_cell_fills(surface, cells, color, layout, skip=()):
+    """Fill each cell in `cells` except those in `skip`, shrunk by `inset` pixels"""
 
     for cell in cells:
         if cell not in skip:
-            pygame.draw.rect(screen, color, cell_rect(cell, layout, inset))
+            pygame.draw.rect(surface, color, cell_rect(cell, layout))
 
 
 def draw_marker(screen, cell, color, layout):
