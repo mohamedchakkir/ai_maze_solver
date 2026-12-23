@@ -81,6 +81,18 @@ def main():
                 elif event.key == pygame.K_c:
                     search.clear()
 
+                elif event.key in (pygame.K_MINUS, pygame.K_KP_MINUS):
+                    search.change_speed(0.5, pygame.time.get_ticks())
+
+                elif event.key in (pygame.K_PLUS, pygame.K_EQUALS, pygame.K_KP_PLUS):
+                    search.change_speed(2.0, pygame.time.get_ticks())
+
+                elif event.key == pygame.K_LEFT:
+                    search.step(-1, pygame.time.get_ticks())
+
+                elif event.key == pygame.K_RIGHT:
+                    search.step(1, pygame.time.get_ticks())
+
                 # Number keys 1..N select the matching entry in ALGORITHMS
                 elif pygame.K_1 <= event.key < pygame.K_1 + len(ALGORITHMS):
                     selected_index = event.key - pygame.K_1

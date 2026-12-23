@@ -11,6 +11,7 @@ class SearchState:
     def __init__(self, max_cell_delay, replay_duration):
         self.max_cell_delay = max_cell_delay  # slowest replay: ms per cell
         self.replay_duration = replay_duration  # target ms for a whole replay
+        self.speed = 1.0  # multiplier for the replay speed
         self.clear()
 
     def clear(self):
@@ -53,6 +54,11 @@ class SearchState:
         """A search was run and the replay has shown every explored cell."""
         return self.searching and self.animation_index >= len(self.explored)
 
+    @property
+    def effective_delay(self):
+        """Ms per cell once the speed multiplier is applied."""
+        return self.cell_delay / self.speed
+
     def toggle_pause(self, now):
         """Pause/resume at `now` (ms); only has an effect while the replay is running."""
         if not self.animating:
@@ -68,8 +74,25 @@ class SearchState:
     def update(self, now):
         """Show as many cells as fit in the time (ms) since the replay started."""
         if self.animating and not self.paused:
-            cells_due = int((now - self.start_time) / self.cell_delay)
+            cells_due = int((now - self.start_time) / self.effective_delay)
+            cells_due = max(self.animation_index, cells_due)
             self.animation_index = min(len(self.explored), cells_due)
+
+    def change_speed(self, factor, now):
+        """Multiply the replay speed by `factor` without moving the replay."""
+        self.speed = min(8.0, max(0.25, self.speed * factor))
+        # Pretend the replay always ran at this speed
+        self.start_time = now - self.animation_index * self.effective_delay
+        self.paused_at = now
+
+    def step(self, amount, now):
+        """Pause and move the replay by amount cells."""
+        if self.searching:
+            self.paused = True
+            self.animation_index = (
+                min(len(self.explored), max(0, self.animation_index + amount)))
+            self.start_time = now - self.animation_index * self.effective_delay
+            self.paused_at = now
 
     @property
     def visible_explored(self):

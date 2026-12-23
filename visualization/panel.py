@@ -173,7 +173,7 @@ def draw_status_section(pen, search, generation):
 
     pygame.draw.circle(pen.screen, color, (pen.left + 6, pen.y + 8), 5)
     pen.write(status, "normal", color, pen.left + 20)
-    pen.write_right(f"{int(progress * 100)}%", "small",
+    pen.write_right(f"{search.speed:g}x  {int(progress * 100)}%", "small",
                     MUTED_TEXT_COLOR, pen.right)
     pen.gap(LINE_HEIGHT)
 
@@ -230,8 +230,8 @@ def draw_results_section(pen, algorithm_names, selected_index, results):
 
 def draw_controls_section(pen):
     columns = [
-        [("SPACE", "play"), ("ESC", "exit")],
-        [("C", "clear"),   ("R", "new maze"), ("G", "generator")]
+        [("SPACE", "play"), ("+/-", "speed"), ("←/→", "step"), ("ESC", "exit")],
+        [("C", "clear"), ("R", "new maze"), ("G", "generator")]
     ]
     top = pen.y
     left = pen.left
