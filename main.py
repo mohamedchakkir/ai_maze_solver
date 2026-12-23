@@ -4,8 +4,7 @@ from generators import GENERATORS
 from config import ANIMATION_DELAY, COLS, EMPTY_COLOR, REPLAY_DURATION, ROWS, BRAID_RATIO
 from generators.braid import braid
 from maze import Maze
-from generation_state import GenerationState
-from search_state import SearchState
+from states import GenerationState, SearchState
 from visualization import (
     ExploredCache,
     GenerationCache,
